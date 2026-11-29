@@ -1,0 +1,231 @@
+William Paddock
+CS300 Module 5
+
+USING namespace std;
+
+//============================================================================
+// Global definitions visible to all methods and classes
+//============================================================================
+
+// forward declarations
+DOUBLE strToDOUBLE(STRING str, char ch)
+
+// define a structure to hold bid information
+STRUCT Course:
+	STRING title
+	STRING id
+	vectore<string> prereq
+
+END STRUCTURE
+
+// Internal structure for tree node
+STRUCTURE Node
+    bid: Course
+    left: Node
+    right: Node
+
+    CONSTRUCTOR Node()
+        SET left TO null
+        SET right TO null
+    END CONSTRUCTOR
+
+    CONSTRUCTOR Node(aCourse: Course)
+        CALL Node()
+        SET course TO aCourse
+    END CONSTRUCTOR
+END STRUCTURE
+
+//============================================================================
+// Binary Search Tree class definition
+//============================================================================
+
+/**
+ * Define a class containing data members and methods to
+ * implement a binary search tree
+ */
+CLASS BinarySearchTree
+    PRIVATE
+        root: Node
+        PROCEDURE addNode(node: Node, Course: course)
+        FUNCTION removeNode(node: Node, courseId: STRING) RETURNS Node
+        FUNCTION searchNode(node: Node, courseId: STRING) RETURNS Node
+
+    PUBLIC
+        CONSTRUCTOR BinarySearchTree()
+        DESTRUCTOR BinarySearchTree()
+
+        PROCEDURE Insert(bid: Course)
+        PROCEDURE Remove(courseId: STRING)
+        FUNCTION Search(courseId: STRING) RETURNS Course
+END CLASS
+
+/**
+ * Insert a bid
+ */
+PROCEDURE BinarySearchTree.Insert(Bid bid):
+    // Set up the root node and then add in the bid where it needs to go if not root
+    IF root IS nullptr:
+        DECLARE root AS A NEW Node(bid)
+    ELSE:
+        CALL addNode(root, bid)
+    END IF
+END PROCEDURE
+
+/**
+ * Add a bid to some node (recursive)
+ *
+ * @param node Current node in tree
+ * @param bid Bid to be added
+ */
+PROCEDURE BinarySearchTree.addNode(node: Node, bid: Bid)
+    IF bid.bidId IS GREATER THAN node.bid.bidId
+        IF node.right IS null
+            DECLARE node.right IS A NEW Node containing bid
+        ELSE
+            CALL addNode(node.right, bid)
+        END IF
+    ELSE
+        IF node.left IS null
+            DECLARE node.left IS A NEW Node containing bid
+        ELSE
+            CALL addNode(node.left, bid)
+        END IF
+    END IF
+END PROCEDURE
+
+/**
+* Search the binarry tree via recursion
+**/
+PROCEDURE BinarySearchTree.searchNode(node: Node, bidId: STRING) RETURNS Node
+    IF node IS null
+        RETURN null
+    END IF
+
+    IF node.bid.bidId EQUALS bidId
+        RETURN node
+    END IF
+
+    IF bidId IS LESS THAN node.bid.bidId
+        RETURN searchNode(node.left, bidId)
+    ELSE
+        RETURN searchNode(node.right, bidId)
+    END IF
+END PROCUDURE
+
+/**
+ * Search for a bid
+ */
+PROCEDURE BinarySearchTree.Search(bidId: STRING) RETURNS Bid
+    SET node CALL searchNode(root, bidId)
+
+    IF node IS null
+        RETURN an empty Bid
+    END IF
+
+    RETURN node.bid
+END PROCEDURE
+
+/**
+ * Remove a bid
+ */
+PROCEDURE BinarySearchTree.Remove(STRING bidId):
+    // remove node root bidId
+    DECLARE Node* node AS root
+    IF root IS NULL:
+        RETURN
+    END IF
+    IF node->bid.bidId IS EQUAL bidId:
+        DELETE node
+        RETURN
+    END IF
+    // Recursively delete in left and 
+    // right subtrees.
+    IF bidId GREATER THAN node->bid.bidId:
+        // Search right subtree for bid and remove
+        SET node CALL removeNode(node->right, bidId)        
+    ELSE:
+        // Search left subtree for bid and remove
+        SET node CALL removeNode(node->left, bidId)
+    END IF
+END PROCEDURE
+
+/**
+* Check if the course exists in the binary tree
+**/
+FUNCTION BinarySearchTree.checkCourse(node==root, key==NULL):
+        // Do not print empty node, return empty
+    IF node EQUAL nullptr
+        RETURN  // Nothing to visit
+    END IF
+
+    CALL checkCourse(node->left);   // Visit left subtree
+    CALL checkCourse(node->right);  // Visit right subtree
+
+    FOR (prereq IN node.course.prereqs):
+        // Check if our course exists
+        Course prereq = bst::SEARCH(node, prereq)
+        // This does not exist
+        IF (prereq == NULL):
+            current -> course.prereq.remove(prereq)
+    	END IF
+    END FOR
+END FUNCTION
+
+FUNCTION processCSV(csvList, bst):
+	csv::Parser file = csv::Parser(csvPath); // read operations from stream
+	
+	TRY:
+		FOR (int i = 0; i < file.rowCount(); i++):
+
+            // initialize a course using data from current row (i)
+            CREATE Course course;
+            SET course.id = file[i][0];
+            SET course.title = file[i][1];
+
+            // Start at 2 since we already know the first two; put the rest in a list
+            // If there is no more than two, then we dont loop
+            FOR (int j = 2; file[i].size; j++):
+            	PUSH REQUIRED COURSE INTO course.pre from file[i][j]
+            bst INSERT(course)
+
+    CATCH (csv::Error &e):
+    	// Check to make sure we have atleast 2 params, or the file[i][0] will fail
+    	PRINT Error &e
+    END TRY
+END FUNCTION
+
+FUNCTION menu:
+    SET csvPath TO commandLineArguments[1]
+    SET bidKey TO commandLineArguments[2]
+    CREATE bst AS A NEW BinarySearchTree
+
+	WHILE choice != 9:
+        PRINT "Menu:"
+        PRINT "  1. Load Courses"
+        PRINT "  2. Find Course"
+        PRINT "  9. Exit"
+        PRINT "Enter choice: "
+        GET user input put in choice
+
+      	SWITCH choice:
+            case 1:
+                START clock ticks
+                RUN FUNCTION processCSV(csvPath, bst);
+                PRINT courseList.Size() " courses read"
+                CHECK clock MINUS ticks
+                PRINT "time: " ticks " milliseconds" // prints time between miliseconds
+                PRINT "time: "  ticks * 1.0 / CLOCKS_PER_SEC " seconds" // to print time in seconds
+                // Clean the imported reqs list
+                RUN FUNCTION bst::checkCourse()
+                break
+      		case 2:
+      			PRINT "What course will we search?"
+      			GET user input PUT into course
+	            course course = EXECUTE FUNCTION search(course)
+	            EXECUTE FUNCTION printCourse(course)
+	            break
+	        default:
+	        	PRINT "Choice not reconized"
+	    END SWITCH
+	END WHILE
+END FUNCTION

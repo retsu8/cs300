@@ -68,7 +68,6 @@ private:
     void inOrder(Node* node);
     void postOrder(Node* node);
     void preOrder(Node* node);
-    Node* removeNode(Node* node, string bidId);
     Node* searchNode(Node* node, string bidId);
 
 public:
@@ -153,22 +152,33 @@ void BinarySearchTree::Insert(Bid bid) {
 void BinarySearchTree::Remove(string bidId) {
     // remove node root bidId
     Node* node = root;
-    if (root == nullptr)
-        return;
-    if (node->bid.bidId == bidId) {
-        delete node;
-        return;
+    Node* parent = nullptr;
+    while (node != nullptr && node->bid.bidId != bidId) {
+        parent = node;
+
+        if (bidId < node->bid.bidId) {
+            node = node->left;
+        } else {
+            node = node->right;
+        }
     }
 
-    // Recursively delete in left and 
-    // right subtrees.
-    if (bidId > node->bid.bidId){
-        // Search right subtree for bid and remove
-        node = removeNode(node->right, bidId);        
-    } else{
-        // Search left subtree for bid and remove
-        node = removeNode(node->left, bidId);
+    if (node == nullptr) {
+        return; // Bid was not found
     }
+
+    // This handles nodes with zero or one child
+    Node* replacement = (node->left != nullptr) ? node->left : node->right;
+
+    if (parent == nullptr) {
+        root = replacement; // The node being removed was the root
+    } else if (parent->left == node) {
+        parent->left = replacement;
+    } else {
+        parent->right = replacement;
+    }
+
+    delete node;
 }
 
 /**
@@ -269,47 +279,6 @@ void BinarySearchTree::preOrder(Node* node) {
     preOrder(node->left);   // Then visit the left subtree
     preOrder(node->right);  // Then visit the right subtree    
 }
-
-/**
- * Remove a bid from some node (recursive)
- */
-Node* BinarySearchTree::removeNode(Node* root, string bidId) {
-    if (!root) return nullptr;
-
-    if (bidId < root->bid.bidId) {
-        // Check the left root node and see if it matches
-        root->left = removeNode(root->left, bidId);
-    } else if (bidId > root->bid.bidId) {
-        // Check the right root node and see if it matches
-        root->right = removeNode(root->right, bidId);
-    } else {
-        // No left child
-        if (!root->left) {
-            Node* replacement = root->right;
-            delete root;
-            return replacement;
-        }
-
-        // No right child
-        if (!root->right) {
-            Node* replacement = root->left;
-            delete root;
-            return replacement;
-        }
-
-        // Two children: copy the in-order successor's bidid
-        Node* successor = root->right;
-        while (successor->left) {
-            successor = successor->left;
-        }
-
-        root->bid = successor->bid;
-        root->right = removeNode(root->right, successor->bid.bidId);
-    }
-
-    return root;
-}
-
 
 
 //============================================================================
