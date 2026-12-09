@@ -1,9 +1,9 @@
 //============================================================================
 // Name        : HashTable.cpp
-// Author      : Your Name
+// Author      : William Paddock
 // Version     : 1.0
 // Copyright   : Copyright © 2023 SNHU COCE
-// Description : Lab 4-2 Hash Table
+// Description : 7-1 Project Two
 //============================================================================
 
 #include <algorithm>
@@ -11,7 +11,7 @@
 #include <iostream>
 #include <string> // atoi
 #include <time.h>
-
+#include <unordered_map>
 #include "CSVparser.hpp"
 
 using namespace std;
@@ -25,7 +25,7 @@ const unsigned int DEFAULT_SIZE = 179;
 // forward declarations
 double strToDouble(string str, char ch);
 
-// define a structure to hold bid information
+// define a structure to hold course information
 struct Course {
     string courseId; // unique identifier
     string title;
@@ -43,34 +43,34 @@ struct Course {
 class HashTable {
 
 private:
-    // Define structures to hold bids
+    // Define structures to hold course 
     struct Node {
         Course course;
-        unsigned string key;
+        string key;
         Node *next;
 
         // default constructor
         Node() {
-            key = nullptr;
+	    key = "";
             next = nullptr;
         }
 
-        // initialize with a bid
+        // initialize with a course 
         Node(Course aCourse) : Node() {
             course = aCourse;
         }
 
-        // initialize with a bid and a key
+        // initialize with a course and a key
         Node(Course aCourse, string aKey) : Node(aCourse) {
             key = aKey;
         }
     };
 
-    vector<Node> nodes;
+    unordered_map<string, Node> nodes;
 
     unsigned int tableSize = DEFAULT_SIZE;
 
-    unsigned string hash(string key);
+    string hash(string key);
 
 public:
     HashTable();
@@ -108,9 +108,10 @@ HashTable::HashTable(unsigned int size)
  */
 HashTable::~HashTable() {
     // erase nodes beginning
-    for(Node& bucket: nodes){
+    for (std::pair<const std::string, Node>& entry : nodes) {
         // Set next bucket for clearing
-        Node* current = bucket.next;
+        Node& bucket = entry.second;
+	Node* current = bucket.next;
 
         while(current != nullptr){
             // Create the next node to store this node
@@ -123,7 +124,7 @@ HashTable::~HashTable() {
         // Drop the bucket next pointer to clear the buckets list
         bucket.next = nullptr;
         // Set the key back to the unit max to mark as empty
-        bucket.key = nullptr;
+        bucket.key = "";
     }
 }
 
@@ -137,7 +138,8 @@ HashTable::~HashTable() {
  * @return The calculated hash
  */
 string HashTable::hash(string key) {
-    // return key / tableSize for hash
+    // return key / tableSize for hashi
+    //
     return key;
 }
 
@@ -147,19 +149,19 @@ string HashTable::hash(string key) {
  * @param bid The bid to insert
  */
 void HashTable::Insert(Course course) {
-    // create the key for the given bid
+    // create the key for the given course
     // retrieve node using key
-    string idx = hash(stoi(course.courseId));
+    string idx = hash(course.courseId);
     // Add or create a new node
     Node& bucket = nodes[idx];
     // if no entry found for the key
     // assign this node to the key position
-    if ( bucket.key == nullptr){
+    if ( bucket.key.empty()){
         bucket.course = course;
         bucket.key = idx;
         return;
     }
-    // running for loop while to append bid if found
+    // running for loop while to append course if found
     Node* current = &bucket;
     while(current-> next != nullptr) {
         current = current -> next;
@@ -174,16 +176,15 @@ void HashTable::Insert(Course course) {
  */
 void HashTable::PrintAll() {
     // This logic prints all the bids from there buckets
-    for(Node& bucket: nodes){
+    for (auto it = nodes.begin(); it != nodes.end(); ++it){ 
         // We then get the buckets node in the list
+	Node& bucket = it->second;
         Node* current = bucket.next;
 
         while(current != nullptr){
             // Print the current bid
-            cout << current -> course.courseId << ", " << current -> course.title << endl;
-	    
-            // Create the next node to store this node
-            current = current->next;
+	    cout << current->course.courseId << ", " << current->course.title << endl;
+	    current = current->next;
         }
     }
 
@@ -197,9 +198,9 @@ void HashTable::PrintAll() {
 void HashTable::Remove(string courseId) {
     // Look the buckets and check all nodes
     string idx = hash(courseId);
-    Node& bucket = nodes[idx];
+    Node& bucket = nodes.at(idx);
     // Check to see if the bucket is empty        
-    if (bucket.key == nullptr) {
+    if (bucket.key.empty()) {
         return; // Bucket is empty
     }
 
@@ -220,7 +221,7 @@ void HashTable::Remove(string courseId) {
         if (current->course.courseId == courseId) {
             // make sure previus already exists
             if (previous != nullptr) {
-                // Check and remove the found course id
+                // Check and remove the found bid id
                 previous->next = current->next;
                 delete current;
             }
@@ -234,20 +235,20 @@ void HashTable::Remove(string courseId) {
 }
 
 /**
- * Search for the specified courseId
+ * Search for the specified bidId
  *
- * @param courseId The course id to search for
+ * @param bidId The bid id to search for
  */
-Bid HashTable::Search(string courseId) {
+Course HashTable::Search(string courseId) {
     // Search for the bidId
     Course course;
     string idx = hash(courseId);
-    Node& bucket = nodes[idx];        
+    Node& bucket = nodes.at(idx);        
     Node* current = &bucket;
     while(current != nullptr){
         // find the bid in question
         if (current -> course.courseId == courseId){
-            // Return the bid
+            // Return the course
             course = current -> course;
             break;
         }
@@ -266,12 +267,13 @@ Bid HashTable::Search(string courseId) {
  * @param bid struct containing the bid info
  */
 void displayCourse(Course course) {
-    cout << course.courseId << ": " << course.title << endl;
-    for (int i; i++; i<= course.prereq.size()){
+    cout << course.courseId << ", " << course.title << endl;
+    cout << "Prerequisites: ";
+    for (int i =0; i <= course.prereq.size(); i++) {
     	cout << course.prereq[i];
-	if (i -1 != course.prereq.size()){
-		cout << ", ";
-	}
+       if ( i == course.prereq.size()){
+           cout << ", ";
+       }	
     }
     cout << endl;
     return;
@@ -304,8 +306,8 @@ void loadCourses(string csvPath, HashTable* hashTable) {
             Course course;
             course.courseId = file[i][0];
             course.title = file[i][1];
-            for (int j = 0; j < file[i].size(); j++){
-	    	course.prereq.push_back(file[i][j]);
+	    for (int j = 0; j < file[i].size(); j++){
+	       course.prereq.push_back(file[i][j]); 
 	    }
             // push this bid to the end
             hashTable->Insert(course);
@@ -338,7 +340,7 @@ int main(int argc, char* argv[]) {
     switch (argc) {
     case 2:
         csvPath = argv[1];
-        courseKey = "csci300";
+        courseKey = "98223";
         break;
     case 3:
         csvPath = argv[1];
@@ -346,7 +348,7 @@ int main(int argc, char* argv[]) {
         break;
     default:
         csvPath = "input.csv";
-        courseKey = "csci301";
+        courseKey = "98223";
     }
 
     // Define a timer variable
@@ -359,24 +361,23 @@ int main(int argc, char* argv[]) {
     courseTable = new HashTable();
     
     int choice = 0;
-    cout << "Welcome to the course planner" << endl; 
     while (choice != 9) {
         cout << "Menu:" << endl;
-        cout << "  1. Load data Structure" << endl;
+        cout << "  1. Load Data Structure." << endl;
         cout << "  2. Print Course List" << endl;
         cout << "  3. Print Course" << endl;
         cout << "  9. Exit" << endl;
-        cout << "What would you like to do? ";
+        cout << "Enter choice: ";
         cin >> choice;
 
         switch (choice) {
 
         case 1:
             
-            // Initialize a timer variable before loading bids
+            // Initialize a timer variable before loading course 
             ticks = clock();
 
-            // Complete the method call to load the bids
+            // Complete the method call to load the course
             loadCourses(csvPath, courseTable);
 
             // Calculate elapsed time and display result
@@ -386,26 +387,36 @@ int main(int argc, char* argv[]) {
             break;
 
         case 2:
+	    cout << "Here is a sample schedule:";
             courseTable->PrintAll();
             break;
 
         case 3:
-	    cout << "What course do you want to know more about?"
-	    cin >> courseKey;
+            ticks = clock();
+
             course = courseTable->Search(courseKey);
-            // Display the course
-	    if (!course.courseId.empty()) {
+
+            ticks = clock() - ticks; // current clock ticks minus starting clock ticks
+
+            if (!course.courseId.empty()) {
                 displayCourse(course);
             } else {
                 cout << "Course Id " << courseKey << " not found." << endl;
             }
-	    break;
+
+            cout << "time: " << ticks << " clock ticks" << endl;
+            cout << "time: " << ticks * 1.0 / CLOCKS_PER_SEC << " seconds" << endl;
+            break;
+
+        case 4:
+            courseTable->Remove(courseKey);
+            break;
 	default:
-	    cout << choice << " is not a valid option." << endl;
+	    cout << choice << " is not a valid option.";
         }
     }
 
-    cout << "Thank you for using the course planner!" << endl;
+    cout << "Good bye." << endl;
 
     return 0;
 }
