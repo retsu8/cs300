@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <vector>
 #include <iostream>
 #include <string> // atoi
 #include <time.h>
@@ -139,8 +140,8 @@ HashTable::~HashTable() {
  */
 string HashTable::hash(string key) {
     // return key / tableSize for hashi
-    //
-    return key;
+    std::transform(key.begin(), key.end(), key.begin(), ::tolower); 
+    return key; 
 }
 
 /**
@@ -156,7 +157,8 @@ void HashTable::Insert(Course course) {
     Node& bucket = nodes[idx];
     // if no entry found for the key
     // assign this node to the key position
-    if ( bucket.key.empty()){
+    if ( !bucket.key.empty()){
+	cout << "This is the bucket" << bucket.key << endl;
         bucket.course = course;
         bucket.key = idx;
         return;
@@ -191,9 +193,9 @@ void HashTable::PrintAll() {
 }
 
 /**
- * Remove a bid
+ * Remove a course 
  *
- * @param bidId The bid id to search for
+ * @param search The course id and remove; this is not implmented
  */
 void HashTable::Remove(string courseId) {
     // Look the buckets and check all nodes
@@ -237,13 +239,16 @@ void HashTable::Remove(string courseId) {
 /**
  * Search for the specified bidId
  *
- * @param bidId The bid id to search for
+ * @param courseId The course id to search for
  */
 Course HashTable::Search(string courseId) {
     // Search for the bidId
     Course course;
     string idx = hash(courseId);
-    Node& bucket = nodes.at(idx);        
+    if (!nodes.contains(idx)){
+    	return course;
+    }
+    Node& bucket = nodes[idx];        
     Node* current = &bucket;
     while(current != nullptr){
         // find the bid in question
@@ -269,9 +274,9 @@ Course HashTable::Search(string courseId) {
 void displayCourse(Course course) {
     cout << course.courseId << ", " << course.title << endl;
     cout << "Prerequisites: ";
-    for (int i =0; i <= course.prereq.size(); i++) {
-    	cout << course.prereq[i];
-       if ( i == course.prereq.size()){
+    for (size_t i = 0; i < course.prereq.size(); ++i){
+       cout << course.prereq[i];
+       if (i != course.prereq.size()-1){
            cout << ", ";
        }	
     }
@@ -306,7 +311,7 @@ void loadCourses(string csvPath, HashTable* hashTable) {
             Course course;
             course.courseId = file[i][0];
             course.title = file[i][1];
-	    for (int j = 0; j < file[i].size(); j++){
+	    for (int j = 2; j < file[i].size(); j++){
 	       course.prereq.push_back(file[i][j]); 
 	    }
             // push this bid to the end
@@ -340,7 +345,7 @@ int main(int argc, char* argv[]) {
     switch (argc) {
     case 2:
         csvPath = argv[1];
-        courseKey = "98223";
+        courseKey = "CSCI400";
         break;
     case 3:
         csvPath = argv[1];
@@ -348,7 +353,7 @@ int main(int argc, char* argv[]) {
         break;
     default:
         csvPath = "input.csv";
-        courseKey = "98223";
+        courseKey = "CSCI400";
     }
 
     // Define a timer variable
@@ -387,17 +392,18 @@ int main(int argc, char* argv[]) {
             break;
 
         case 2:
-	    cout << "Here is a sample schedule:";
+	    cout << "Here is a sample schedule:" << endl;
             courseTable->PrintAll();
             break;
 
         case 3:
+	    cout << "what course do you want?";
+            cin >> courseKey;
             ticks = clock();
 
             course = courseTable->Search(courseKey);
 
             ticks = clock() - ticks; // current clock ticks minus starting clock ticks
-
             if (!course.courseId.empty()) {
                 displayCourse(course);
             } else {
