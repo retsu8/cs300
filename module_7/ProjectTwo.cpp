@@ -67,7 +67,7 @@ private:
         }
     };
 
-    unordered_map<string, Node> nodes;
+    vector<Node> nodes;
 
     unsigned int tableSize = DEFAULT_SIZE;
 
@@ -109,9 +109,8 @@ HashTable::HashTable(unsigned int size)
  */
 HashTable::~HashTable() {
     // erase nodes beginning
-    for (std::pair<const std::string, Node>& entry : nodes) {
+    for (Node& bucket : nodes) {
         // Set next bucket for clearing
-        Node& bucket = entry.second;
 	Node* current = bucket.next;
 
         while(current != nullptr){
@@ -138,10 +137,9 @@ HashTable::~HashTable() {
  * @param key The key to hash
  * @return The calculated hash
  */
-string HashTable::hash(string key) {
+string HashTable::hash(const string key) {
     // return key / tableSize for hashi
-    std::transform(key.begin(), key.end(), key.begin(), ::tolower); 
-    return key; 
+    return std::hash<std::string>{}(key) % tableSize;
 }
 
 /**
@@ -157,8 +155,7 @@ void HashTable::Insert(Course course) {
     Node& bucket = nodes[idx];
     // if no entry found for the key
     // assign this node to the key position
-    if ( !bucket.key.empty()){
-	cout << "This is the bucket" << bucket.key << endl;
+    if ( bucket.key.empty()){
         bucket.course = course;
         bucket.key = idx;
         return;
@@ -248,6 +245,7 @@ Course HashTable::Search(string courseId) {
     if (!nodes.contains(idx)){
     	return course;
     }
+    // Get the map from the bucket for the search
     Node& bucket = nodes[idx];        
     Node* current = &bucket;
     while(current != nullptr){
@@ -282,6 +280,19 @@ void displayCourse(Course course) {
     }
     cout << endl;
     return;
+}
+
+/**
+ * upper case of string
+ *
+ * @param text; the string to uppercase
+ * returns the void string in updercase
+ */
+void stringUpper(string& text){
+ std::transform(text.begin(), text.end(), text.begin(),
+    [](unsigned char c) {
+        return static_cast<char>(std::toupper(c));
+    });
 }
 
 /**
@@ -365,30 +376,21 @@ int main(int argc, char* argv[]) {
     Course course;
     courseTable = new HashTable();
     
+    cout << "Welcome to the course planner." << endl;
     int choice = 0;
     while (choice != 9) {
-        cout << "Menu:" << endl;
         cout << "  1. Load Data Structure." << endl;
         cout << "  2. Print Course List" << endl;
         cout << "  3. Print Course" << endl;
         cout << "  9. Exit" << endl;
-        cout << "Enter choice: ";
+        cout << "What would you like to do: " << endl;
         cin >> choice;
 
         switch (choice) {
 
         case 1:
-            
-            // Initialize a timer variable before loading course 
-            ticks = clock();
-
             // Complete the method call to load the course
             loadCourses(csvPath, courseTable);
-
-            // Calculate elapsed time and display result
-            ticks = clock() - ticks; // current clock ticks minus starting clock ticks
-            cout << "time: " << ticks << " clock ticks" << endl;
-            cout << "time: " << ticks * 1.0 / CLOCKS_PER_SEC << " seconds" << endl;
             break;
 
         case 2:
@@ -397,32 +399,30 @@ int main(int argc, char* argv[]) {
             break;
 
         case 3:
-	    cout << "what course do you want?";
+	    cout << "What course do you want?";
             cin >> courseKey;
-            ticks = clock();
-
+	    stringUpper(courseKey);
             course = courseTable->Search(courseKey);
-
-            ticks = clock() - ticks; // current clock ticks minus starting clock ticks
             if (!course.courseId.empty()) {
                 displayCourse(course);
             } else {
                 cout << "Course Id " << courseKey << " not found." << endl;
             }
-
-            cout << "time: " << ticks << " clock ticks" << endl;
-            cout << "time: " << ticks * 1.0 / CLOCKS_PER_SEC << " seconds" << endl;
             break;
 
         case 4:
             courseTable->Remove(courseKey);
             break;
 	default:
-	    cout << choice << " is not a valid option.";
+	    if (choice != 9){
+	    	cout << choice << " is not a valid option.";
+	    }
         }
+	// clear the cin buffer so that the menu does not loop 
+	cin.clear();
     }
 
-    cout << "Good bye." << endl;
+    cout << "Thank you for using the course planner!" << endl;
 
     return 0;
 }
