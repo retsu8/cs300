@@ -76,6 +76,7 @@ public:
 	virtual ~HashTable();
 	void Insert(Course course);
 	void PrintAll();
+	void CleanPreReq();
 	void Remove(string courseId);
 	Course Search(string courseId);
 	size_t Size();
@@ -114,6 +115,26 @@ HashTable::~HashTable() {
 		}
 		bucket.next = nullptr;
 	}
+}
+
+/**
+ * Clean up the prereques for the hash table
+ */
+void HashTable::CleanPreReq(){
+	for(auto& [key, bucket] : nodes) {
+		Node* current = bucket.next;
+		while (current != nullptr){
+			vector<string> modify = current->course.prereq;
+			for (size_t i; i < current->course.prereq.size(); i++){
+				Course result = Search(current->course.prereq[i]); 
+				if(result.courseId.empty()){
+					erase(modify, current->course.prereq[i]);
+				}
+			}
+			current->course.prereq = modify;
+		}
+	}
+
 }
 
 /**
@@ -407,6 +428,8 @@ int main(int argc, char* argv[]) {
 		case 1:
 			// Complete the method call to load the course
 			loadCourses(csvPath, courseTable);
+			// Clean the loaded data
+			courseTable->CleanPreReq();
 			break;
 
 		case 2:
