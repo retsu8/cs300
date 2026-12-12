@@ -178,6 +178,7 @@ void HashTable::PrintAll() {
  * Search for the specified bidId
  *
  * @param courseId The course id to search for
+ * return course
  */
 Course HashTable::Search(string courseId) {
 	// Search for the bidId
@@ -204,21 +205,24 @@ Course HashTable::Search(string courseId) {
 
 /*
  *Trim the returned content
+ * 
+ * @param string& text
+ * return string
  */
- std::string trim(const std::string& text) {
+ string trim(const string& text) {
 	 //Remove the extra whitespace
-    const std::string whitespace = " \t\r\n";
-    // Remove any whitespace from text
-    const std::size_t start = text.find_first_not_of(whitespace);
+	const std::string whitespace = " \t\r\n";
+	// Remove any whitespace from text
+	const std::size_t start = text.find_first_not_of(whitespace);
 	
-    // return empty if nothing in string
-    if (start == std::string::npos) {
-        return "";
-    }
-    
-    // Subtract the whitespace from the final text and return
-    const std::size_t end = text.find_last_not_of(whitespace);
-    return text.substr(start, end - start + 1);
+	// return empty if nothing in string
+	if (start == std::string::npos) {
+		return "";
+	}
+	
+	// Subtract the whitespace from the final text and return
+	const std::size_t end = text.find_last_not_of(whitespace);
+	return text.substr(start, end - start + 1);
 }
 
 //============================================================================
@@ -268,33 +272,34 @@ string normalizeId(string id) {
 * and escaped quotes ("").
 * 
 * @param line; the line to parse
-* returns a vector of strings
+* returns a vector of strings; IE CSV row
 */
-std::vector<std::string> parseCsvLine(const std::string& line) {
-    std::vector<std::string> fields;
-    std::string field;
-    bool insideQuotes = false;
+vector<string> parseCsvLine(const string& line) {
+	vector<string> fields;
+	string field;
+	bool insideQuotes = false;
 
-    for (std::size_t i = 0; i < line.size(); ++i) {
-        const char c = line[i];
+	// Parse the given csv fields and put them into a reow to return
+	for (size_t i = 0; i < line.size(); ++i) {
+		const char c = line[i];
 
-        if (c == '"') {
-            if (insideQuotes && i + 1 < line.size() && line[i + 1] == '"') {
-                field += '"';
-                ++i;
-            } else {
-                insideQuotes = !insideQuotes;
-            }
-        } else if (c == ',' && !insideQuotes) {
-            fields.push_back(trim(field));
-            field.clear();
-        } else {
-            field += c;
-        }
-    }
+		if (c == '"') {
+			if (insideQuotes && i + 1 < line.size() && line[i + 1] == '"') {
+				field += '"';
+				++i;
+			} else {
+				insideQuotes = !insideQuotes;
+			}
+		} else if (c == ',' && !insideQuotes) {
+			fields.push_back(trim(field));
+			field.clear();
+		} else {
+			field += c;
+		}
+	}
 
-    fields.push_back(trim(field));
-    return fields;
+	fields.push_back(trim(field));
+	return fields;
 }
 
 
@@ -308,27 +313,27 @@ void loadCourses(string csvPath, HashTable* hashTable) {
 	cout << "Loading CSV file " << csvPath << endl << endl;
 	try {
 
-	// initialize the CSV Parser using the given path
-		std::ifstream input(csvPath);
+		// initialize the CSV Parser using the given path
+		ifstream input(csvPath);
 
 		if (!input) {
-			std::cerr << "Could not open CSV file: " << csvPath << '\n';
+			cerr << "Could not open CSV file: " << csvPath << '\n';
 		}
 
-		std::string line;
-		std::size_t lineNumber = 0;
+		string line;
+		size_t lineNumber = 0;
 
-		while (std::getline(input, line)) {
+		while (getline(input, line)) {
 			++lineNumber;
 
 			if (trim(line).empty()) {
 				continue;
 			}
 
-			const std::vector<std::string> fields = parseCsvLine(line);
+			const vector<string> fields = parseCsvLine(line);
 
 			if (fields.size() < 2) {
-				std::cerr << "Skipping invalid row " << lineNumber
+				cerr << "Skipping invalid row " << lineNumber
 				<< ": expected at least a course ID and title.\n";
 				continue;
 			}
@@ -344,20 +349,22 @@ void loadCourses(string csvPath, HashTable* hashTable) {
 			}
 
 			if (normalizeId(course.courseId).empty()) {
-				std::cerr << "Skipping row " << lineNumber
+				cerr << "Skipping row " << lineNumber
 				<< ": course ID is empty.\n";
 				continue;
 			}
 
-			hashTable->Insert(std::move(course));
+			hashTable->Insert(move(course));
 		}
-    } catch (const std::exception& e) {
-        std::cerr << "Error loading courses: " << e.what() << '\n';
-    }
+	} catch (const exception& e) {
+		cerr << "Error loading courses: " << e.what() << '\n';
+	}
 }
 
 /**
  * The one and only main() method
+ *
+ * @param int argc, char* argv[] from connad line
  */
 int main(int argc, char* argv[]) {
 
@@ -430,7 +437,7 @@ int main(int argc, char* argv[]) {
 		}
 		// clear the cin buffer so that the menu does not loop 
 		cin.clear();
-		cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+		cin.ignore(numeric_limits<streamsize>::max(), '\n');
 	}
 
 	cout << "Thank you for using the course planner!" << endl;
