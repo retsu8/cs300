@@ -202,6 +202,25 @@ Course HashTable::Search(string courseId) {
 	return course;
 }
 
+/*
+ *Trim the returned content
+ */
+ std::string trim(const std::string& text) {
+	 //Remove the extra whitespace
+    const std::string whitespace = " \t\r\n";
+    // Remove any whitespace from text
+    const std::size_t start = text.find_first_not_of(whitespace);
+	
+    // return empty if nothing in string
+    if (start == std::string::npos) {
+        return "";
+    }
+    
+    // Subtract the whitespace from the final text and return
+    const std::size_t end = text.find_last_not_of(whitespace);
+    return text.substr(start, end - start + 1);
+}
+
 //============================================================================
 // Static methods used for testing
 //============================================================================
@@ -245,6 +264,40 @@ string normalizeId(string id) {
 	return id;
 }
 
+/* Splits one CSV row, supporting quoted fields, commas inside quotes,
+* and escaped quotes ("").
+* 
+* @param line; the line to parse
+* returns a vector of strings
+*/
+std::vector<std::string> parseCsvLine(const std::string& line) {
+    std::vector<std::string> fields;
+    std::string field;
+    bool insideQuotes = false;
+
+    for (std::size_t i = 0; i < line.size(); ++i) {
+        const char c = line[i];
+
+        if (c == '"') {
+            if (insideQuotes && i + 1 < line.size() && line[i + 1] == '"') {
+                field += '"';
+                ++i;
+            } else {
+                insideQuotes = !insideQuotes;
+            }
+        } else if (c == ',' && !insideQuotes) {
+            fields.push_back(trim(field));
+            field.clear();
+        } else {
+            field += c;
+        }
+    }
+
+    fields.push_back(trim(field));
+    return fields;
+}
+
+
 /**
  * Load a CSV file containing bids into a container
  *
@@ -286,7 +339,7 @@ void loadCourses(string csvPath, HashTable* hashTable) {
 
 			for (size_t i = 2; i < fields.size(); ++i) {
 				if (!fields[i].empty()) {
-					course.prerequisites.push_back(fields[i]);
+					course.prereq.push_back(fields[i]);
 				}
 			}
 
@@ -296,11 +349,11 @@ void loadCourses(string csvPath, HashTable* hashTable) {
 				continue;
 			}
 
-			hashTable.insert(std::move(course));
+			hashTable->Insert(std::move(course));
 		}
-	} catch (csv::Error &e) {
-		std::cerr << e.what() << std::endl;
-	}
+    } catch (const std::exception& e) {
+        std::cerr << "Error loading courses: " << e.what() << '\n';
+    }
 }
 
 /**
